@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -32,6 +33,36 @@ use crate::ports::airbnb_client::AirbnbClient;
 
 /// MIME type of every resource and resource template.
 const MIME_TEXT: &str = "text/plain";
+
+/// The newest MCP protocol revision this server serves, and the one it
+/// declares as its own.
+///
+/// Named here, never `ProtocolVersion::LATEST`: that constant follows rmcp, so
+/// an SDK upgrade would move the server to a revision nobody tested here.
+///
+/// It must stay the first entry of [`SUPPORTED_PROTOCOL_VERSIONS`]: rmcp
+/// answers an `initialize` it cannot honour with this value whenever the
+/// revision has a handshake, without looking it up in the list. The unit test
+/// `declared_protocol_version_is_the_newest_supported_one` holds the two
+/// together.
+const NEWEST_PROTOCOL_VERSION: ProtocolVersion = ProtocolVersion::V_2026_07_28;
+
+/// MCP protocol revisions this server serves, newest first: the stateless
+/// revision 2026-07-28, then the two `initialize` revisions 2025-11-25 and
+/// 2025-06-18.
+///
+/// An explicit list, never `ProtocolVersion::KNOWN_VERSIONS`, for the reason
+/// given on [`NEWEST_PROTOCOL_VERSION`]. rmcp advertises it in
+/// `server/discover`, bounds what `initialize` may negotiate with it, and
+/// checks against it the revision a request names in its `_meta`
+/// (`server/discover` excepted: it is how a client learns the list). Adding
+/// or dropping a revision goes with the wire tests of
+/// `tests/mcp_server_test.rs`.
+const SUPPORTED_PROTOCOL_VERSIONS: &[ProtocolVersion] = &[
+    NEWEST_PROTOCOL_VERSION,
+    ProtocolVersion::V_2025_11_25,
+    ProtocolVersion::V_2025_06_18,
+];
 
 /// Opening marker of scraped third-party content (SEC-14).
 const UNTRUSTED_BEGIN: &str = "<<<BEGIN UNTRUSTED AIRBNB DATA>>>";
@@ -1605,7 +1636,7 @@ impl ServerHandler for AirbnbMcpServer {
         // `ServerConfig` (an alias of `InitializeResult`) is `#[non_exhaustive]`:
         // start from the default and assign each field.
         let mut info = ServerConfig::default();
-        info.protocol_version = ProtocolVersion::LATEST;
+        info.protocol_version = NEWEST_PROTOCOL_VERSION;
         info.capabilities = ServerCapabilities::builder()
             .enable_tools()
             .enable_resources()
@@ -1669,6 +1700,10 @@ impl ServerHandler for AirbnbMcpServer {
                 .into(),
         );
         info
+    }
+
+    fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
+        Cow::Borrowed(SUPPORTED_PROTOCOL_VERSIONS)
     }
 
     fn list_resources(
@@ -4007,6 +4042,26 @@ mod tests {
             let text = extract_text(&result);
             assert!(text.starts_with(UNTRUSTED_BEGIN), "{text}");
         }
+    }
+
+    #[test]
+    fn supported_protocol_versions_are_the_three_committed_revisions() {
+        let server = make_server(MockAirbnbClient::new());
+        let supported = server.supported_protocol_versions();
+        let listed: Vec<&str> = supported.iter().map(ProtocolVersion::as_str).collect();
+        assert_eq!(listed, ["2026-07-28", "2025-11-25", "2025-06-18"]);
+    }
+
+    #[test]
+    fn declared_protocol_version_is_the_newest_supported_one() {
+        let server = make_server(MockAirbnbClient::new());
+        let declared = server.get_info().protocol_version;
+        let supported = server.supported_protocol_versions();
+        assert_eq!(supported.first(), Some(&declared));
+        let newest = supported
+            .iter()
+            .max_by(|left, right| left.as_str().cmp(right.as_str()));
+        assert_eq!(newest, Some(&declared), "the list is not newest first");
     }
 
     #[test]

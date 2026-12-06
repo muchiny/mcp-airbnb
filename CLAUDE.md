@@ -14,7 +14,7 @@ Hexagonal. Dependencies point inward: `mcp/` and `cli/` → `application/` → `
 - **Ports** (`src/ports/`): `AirbnbClient` (8 async methods, all required, plus `degradations()`, which defaults to none, and `clear_cache()`, which defaults to a no-op and is called by the status check) and `ListingCache` (`get`, `set`, `clear`).
 - **Adapters** (`src/adapters/`): `graphql/` (primary: persisted-query client + JSON parsers), `scraper/` (fallback: HTML and deferred-state JSON parsers), `composite.rs` (GraphQL first; scraper fallback only when the GraphQL source is broken), `rate_limiter.rs` (one process-wide limiter), `http.rs` (retry and redirect policy, body cap), `cache/` (LRU + TTL), `shared.rs` (`ApiKeyManager`, `extract_api_key`).
 - **Application** (`src/application/`): `load_app_config()` (config lookup), `build_client()` (builds the one shared `RateLimiter`, the cache and the `ApiKeyManager`), `analytical_handlers` (the multi-fetch use cases shared by MCP and CLI).
-- **MCP** (`src/mcp/`): rmcp 3.x with `#[tool_router]` / `#[tool]` / `#[tool_handler]` in `server.rs`. Every handler ends in `finish`, which fences scraped text as untrusted, stores it in the bounded `ResourceStore` and sends `resources/list_changed` for a new URI. URIs and the 21 RFC 6570 templates come from `resource_uri.rs`.
+- **MCP** (`src/mcp/`): rmcp 3.x with `#[tool_router]` / `#[tool]` / `#[tool_handler]` in `server.rs`. Every handler ends in `finish`, which fences scraped text as untrusted, stores it in the bounded `ResourceStore` and sends `resources/list_changed` for a new URI. URIs and the 21 RFC 6570 templates come from `resource_uri.rs`. Protocol revisions served are an explicit list (`SUPPORTED_PROTOCOL_VERSIONS`: 2026-07-28, 2025-11-25, 2025-06-18), never rmcp's `LATEST` / `KNOWN_VERSIONS`; the wire tests of `tests/mcp_server_test.rs` pin it.
 - **CLI** (`src/cli/`, `src/bin/cli.rs`): clap derive; `cli::dispatch()` runs against any `AirbnbClient`.
 - **Fuzzing** (`fuzz/`, `src/fuzz_support.rs`): 13 fuzz targets whose harness bodies live in the library, so they compile on stable.
 
@@ -143,7 +143,7 @@ When you add a tool, add its template to `resource_uri::TEMPLATES` and a row her
 Airbnb no longer publishes per-day calendar prices (`price.localPriceFormatted: null`), and persisted-query hashes rotate (`UpstreamSchema` error → update `scraper.graphql_hashes`). See "Known upstream limitations" in README.md.
 
 ## Dependencies
-- `rmcp` — official MCP Rust SDK (server over stdio; client in tests). `Cargo.toml` requires `3.9.0` (any `^3.9.0`); `Cargo.lock` locks 3.9.0
+- `rmcp` — official MCP Rust SDK (server over stdio; client in tests). `Cargo.toml` requires `3.11.0` (any `^3.11.0`); `Cargo.lock` locks 3.11.0
 - `tokio`, `reqwest` 0.13 (cookies, JSON), `scraper` 0.29 (HTML + CSS selectors)
 - `serde` / `serde_json`, `serde-saphyr` (YAML, deserialize only), `schemars` 1 (tool input schemas), `lru`, `clap` 4, `chrono`, `url`, `percent-encoding` (resource URIs), `base64`
 - Dev: `wiremock`, `proptest`, `tempfile`, `insta`, `pretty_assertions`. Fuzzing: `cargo-fuzz` + `libfuzzer-sys` in the separate `fuzz/` crate

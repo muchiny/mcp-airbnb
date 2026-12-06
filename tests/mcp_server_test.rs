@@ -1,5 +1,6 @@
 //! MCP protocol tests: a real rmcp client talks to `AirbnbMcpServer` over an
-//! in-memory duplex transport (initialize, tools, resources, errors).
+//! in-memory duplex transport (initialize, tools, resources, errors). The last
+//! section writes the JSON lines itself to test the protocol revisions served.
 
 mod common;
 
@@ -677,4 +678,197 @@ async fn upstream_errors_surface_as_tool_errors_and_store_nothing() {
         resources.iter().map(|r| r.uri.as_str()).collect::<Vec<_>>()
     );
     conn.shutdown().await;
+}
+
+// ─── Protocol revisions, on the wire ────────────────────────────────
+//
+// The tests above go through rmcp's client, which opens every session with
+// `initialize` and so never leaves 2025-11-25. The ones below write the JSON
+// lines themselves: they are the only tests of the stateless revision
+// 2026-07-28 the server declares as its own, and of the list of revisions it
+// commits to (`SUPPORTED_PROTOCOL_VERSIONS` in `src/mcp/server.rs`).
+
+/// The revisions the server serves, in the order `server/discover` lists them.
+const SERVED_REVISIONS: [&str; 3] = ["2026-07-28", "2025-11-25", "2025-06-18"];
+
+/// JSON-RPC code of `UnsupportedProtocolVersionError` (2026-07-28).
+const UNSUPPORTED_PROTOCOL_VERSION: i64 = -32022;
+
+/// JSON-RPC code of "Invalid params".
+const INVALID_PARAMS: i64 = -32602;
+
+/// `params` of a stateless request: the arguments plus the 2026-07-28 `_meta`.
+fn stateless(mut params: serde_json::Value) -> serde_json::Value {
+    params["_meta"] = common::request_meta("2026-07-28");
+    params
+}
+
+#[tokio::test]
+async fn discover_advertises_exactly_the_served_revisions() {
+    let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+    let reply = wire
+        .request("server/discover", Some(stateless(json!({}))))
+        .await;
+    let result = &reply["result"];
+    assert_eq!(
+        result["supportedVersions"],
+        json!(SERVED_REVISIONS),
+        "{reply}"
+    );
+    assert_eq!(result["resultType"], "complete", "{reply}");
+    let server_info = &result["_meta"]["io.modelcontextprotocol/serverInfo"];
+    assert_eq!(server_info["name"], "mcp-airbnb", "{reply}");
+    assert_eq!(server_info["version"], env!("CARGO_PKG_VERSION"), "{reply}");
+    assert!(result["capabilities"]["tools"].is_object(), "{reply}");
+    assert!(result["capabilities"]["resources"].is_object(), "{reply}");
+    wire.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_stateless_client_lists_calls_and_reads_without_a_handshake() {
+    let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+
+    // No `initialize`, no `server/discover`: the first message is the request.
+    let listed = wire.request("tools/list", Some(stateless(json!({})))).await;
+    let result = &listed["result"];
+    assert_eq!(result["resultType"], "complete", "{listed}");
+    assert!(result["ttlMs"].is_u64(), "ttlMs missing: {listed}");
+    assert!(
+        result["cacheScope"].is_string(),
+        "cacheScope missing: {listed}"
+    );
+    let names: BTreeSet<&str> = result["tools"]
+        .as_array()
+        .expect("tools/list returns an array of tools")
+        .iter()
+        .filter_map(|tool| tool["name"].as_str())
+        .collect();
+    assert_eq!(names, EXPECTED_TOOLS.iter().copied().collect());
+
+    let called = wire
+        .request(
+            "tools/call",
+            Some(stateless(
+                json!({ "name": "airbnb_listing_details", "arguments": { "id": "101" } }),
+            )),
+        )
+        .await;
+    let result = &called["result"];
+    assert_eq!(result["resultType"], "complete", "{called}");
+    assert_ne!(result["isError"], true, "{called}");
+    let text = result["content"][0]["text"]
+        .as_str()
+        .expect("the tool answers with a text block");
+    assert!(
+        text.starts_with("<<<BEGIN UNTRUSTED AIRBNB DATA>>>"),
+        "{text}"
+    );
+
+    // The result was stored: the same stateless client reads it back.
+    let uri = "airbnb://listing/101";
+    let read = wire
+        .request("resources/read", Some(stateless(json!({ "uri": uri }))))
+        .await;
+    let contents = &read["result"]["contents"];
+    assert_eq!(contents[0]["uri"], uri, "{read}");
+    assert_eq!(contents[0]["text"], text, "{read}");
+    wire.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_revision_outside_the_list_is_refused_and_told_what_is_served() {
+    // A revision that does not exist, then the two rmcp knows and this server
+    // dropped: none may be served just because the SDK can parse it.
+    for revision in ["2099-01-01", "2025-03-26", "2024-11-05"] {
+        let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+        let params = json!({ "_meta": common::request_meta(revision) });
+        let reply = wire.request("tools/list", Some(params)).await;
+        let error = &reply["error"];
+        assert_eq!(
+            error["code"], UNSUPPORTED_PROTOCOL_VERSION,
+            "{revision}: {reply}"
+        );
+        assert_eq!(error["data"]["requested"], revision, "{reply}");
+        assert_eq!(
+            error["data"]["supported"],
+            json!(SERVED_REVISIONS),
+            "{reply}"
+        );
+        wire.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_stateless_request_without_its_metadata_is_malformed() {
+    let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+    let reply = wire.request("tools/list", None).await;
+    assert_eq!(reply["error"]["code"], INVALID_PARAMS, "{reply}");
+    let message = reply["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("io.modelcontextprotocol/protocolVersion"),
+        "the error must name the missing field: {reply}"
+    );
+    wire.shutdown().await;
+}
+
+/// `initialize` of a legacy client that asks for `revision`.
+fn initialize(revision: &str) -> serde_json::Value {
+    json!({
+        "protocolVersion": revision,
+        "capabilities": {},
+        "clientInfo": { "name": "wire-test", "version": "0" },
+    })
+}
+
+#[tokio::test]
+async fn a_legacy_client_gets_the_served_revision_it_asked_for_and_a_working_session() {
+    for revision in ["2025-11-25", "2025-06-18"] {
+        let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+        let reply = wire.request("initialize", Some(initialize(revision))).await;
+        assert_eq!(reply["result"]["protocolVersion"], revision, "{reply}");
+        wire.notify("notifications/initialized").await;
+
+        // A session opened by `initialize` sends no `_meta`.
+        let listed = wire.request("tools/list", None).await;
+        let tools = listed["result"]["tools"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{revision}: tools/list failed: {listed}"));
+        assert_eq!(tools.len(), EXPECTED_TOOLS.len(), "{revision}");
+        wire.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_dropped_revision_is_refused_inside_an_open_session_too() {
+    let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+    let reply = wire
+        .request("initialize", Some(initialize("2025-11-25")))
+        .await;
+    assert_eq!(reply["result"]["protocolVersion"], "2025-11-25", "{reply}");
+    wire.notify("notifications/initialized").await;
+
+    let params = json!({ "_meta": common::request_meta("2025-03-26") });
+    let reply = wire.request("tools/list", Some(params)).await;
+    let error = &reply["error"];
+    assert_eq!(error["code"], UNSUPPORTED_PROTOCOL_VERSION, "{reply}");
+    assert_eq!(
+        error["data"]["supported"],
+        json!(SERVED_REVISIONS),
+        "{reply}"
+    );
+    wire.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_legacy_client_asking_for_a_dropped_revision_is_offered_the_newest_handshake_one() {
+    // 2026-07-28 has no `initialize`, so it is not an answer to one either.
+    for revision in ["2024-11-05", "2025-03-26", "2026-07-28"] {
+        let mut wire = common::connect_wire(Arc::new(IntegrationMock));
+        let reply = wire.request("initialize", Some(initialize(revision))).await;
+        assert_eq!(
+            reply["result"]["protocolVersion"], "2025-11-25",
+            "asked for {revision}: {reply}"
+        );
+        wire.shutdown().await;
+    }
 }

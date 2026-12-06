@@ -172,7 +172,7 @@ The store is bounded: 256 entries and 8 MiB in total, one hour per entry, least 
 - 🔄 **Protocol**: JSON-RPC (MCP specification)
 - 📝 **Logging**: All tracing output goes to `stderr` — `stdout` is strictly reserved for MCP JSON-RPC messages
 - 🔧 **Capabilities**: Tools (21) + Resources (21 templates, listChanged)
-- 🏷️ **Version**: `ProtocolVersion::LATEST`
+- 🏷️ **Protocol revisions**: `2026-07-28` (stateless, the one the server declares as its own), then `2025-11-25` and `2025-06-18` (with `initialize`). The list is explicit (`SUPPORTED_PROTOCOL_VERSIONS` in `server.rs`), never `ProtocolVersion::LATEST` or `KNOWN_VERSIONS`, which follow rmcp: a request that names a revision outside it in `_meta` is refused with `-32022` and the list (`server/discover` is always answered: it is how a client learns the list), and a legacy client whose `initialize` asks for one is offered `2025-11-25`. The wire tests of `tests/mcp_server_test.rs` pin this
 - 🔒 **Annotations**: All tools marked `read_only_hint = true, open_world_hint = true`
 
 ## 📝 Response Format

@@ -6,7 +6,7 @@ Unit tests live next to the code (`#[cfg(test)] mod tests`). Integration tests l
 
 | File | Scope | What it checks |
 |------|-------|----------------|
-| `mcp_server_test.rs` | 📡 MCP protocol | Real rmcp client ↔ server over an in-memory duplex: initialize, `tools/list` (21 tools, annotations, schemas), resources list/read, every stored URI matched against the RFC 6570 templates, error propagation |
+| `mcp_server_test.rs` | 📡 MCP protocol | Real rmcp client ↔ server over an in-memory duplex: initialize, `tools/list` (21 tools, annotations, schemas), resources list/read, every stored URI matched against the RFC 6570 templates, error propagation. Then raw JSON lines, without rmcp's client: the stateless revision 2026-07-28 (discover, list, call, read back) and the exact list of protocol revisions served |
 | `mcp_resources_test.rs` | 📦 Resources | Encoded URIs, 21 templates, `text/plain`, tolerant reads, `resources/list_changed` |
 | `functional_verification_test.rs` | 🔄 End to end | Tools called through the MCP protocol against a realistic mock, including the dated ones (quote, rank, status) |
 | `parity_test.rs` | ⚖️ Parity | The same recording mock through CLI and MCP must make identical upstream calls (ARCH-1) |
@@ -19,7 +19,7 @@ Unit tests live next to the code (`#[cfg(test)] mod tests`). Integration tests l
 | `proptest_tests.rs` | 🎲 Property | Invariants over generated inputs |
 | `fuzz_seed_replay_test.rs` | 🎲 Fuzz seeds | Replays `fuzz/seeds/<target>/*` through `mcp_airbnb::fuzz_support` on stable, and checks that every fuzz target is wired in `fuzz/Cargo.toml` and CI |
 | `docs_consistency_test.rs` | 📚 Docs | Tool, template and fuzz-target counts, documented commands, config keys and links in the Markdown docs |
-| `common/mod.rs` | 🧰 Helpers | `connect()` (duplex MCP client), `tool_call()`, `text_of()` |
+| `common/mod.rs` | 🧰 Helpers | `connect()` (duplex MCP client), `connect_wire()` and `request_meta()` (raw JSON lines, any protocol revision), `tool_call()`, `text_of()` |
 | `fixtures/airbnb/2026-09/` | 📁 Test data | Anonymized airbnb.com GraphQL captures (see its README; regenerate with `scripts/anonymize_fixtures.py`); also the source of the fuzz seeds |
 | `fixtures/airbnb/2026-11/` | 📁 Test data | Anonymized `StaysPdpSections` listing entities (villa, apartment, hotel) and a synthetic `StaysPdpBookItQuery` booking panel (see its README; built with `scripts/trim_pdp_entity.py`) |
 
