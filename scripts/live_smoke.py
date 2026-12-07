@@ -103,7 +103,7 @@ _STATUS_NOT_OK = re.compile(r"^\| [a-z ]+ \| (?:FAILED|DEGRADED|SKIPPED) \|")
 _PLACEHOLDER_LOCATION = re.compile(r"Where you[’']ll be")
 _REVIEW_COUNT = re.compile(r"^Rating: [\d.]+ \((\d[\d,]*) reviews?\)", re.M)
 # A calendar row is a date range: "<from>  <to>  <nights>  <available> ...".
-_CALENDAR_ROW = re.compile(r"^\d{4}-\d{2}-\d{2}\s+\d{4}-\d{2}-\d{2}\s+(\d+)\s+(.*)$", re.M)
+_CALENDAR_ROW = re.compile(r"^\d{4}-\d{2}-\d{2}[ \t]+\d{4}-\d{2}-\d{2}[ \t]+(\d+)[ \t]+(\S.*)$", re.M)
 # "Days: N total" (audit) or "Nights considered: N (…)" (after P2, I7).
 _OCCUPANCY_DAYS = re.compile(r"Days:\s*(\d+)\s+total|Nights considered:\s*(\d+)")
 _DUPLICATED_LABEL = re.compile(r"\b([A-Z][a-z]+(?: [a-z]+)*): \1:")
