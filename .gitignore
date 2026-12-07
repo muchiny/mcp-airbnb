@@ -20,6 +20,7 @@ cobertura.xml
 # Reports the CI `sonar` and `hardening` jobs write when reproduced locally
 clippy-report.json
 hardening.txt
+.scannerwork/
 
 # Proptest regressions
 proptest-regressions/
