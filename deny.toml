@@ -1,6 +1,10 @@
 [advisories]
 yanked = "deny"
-ignore = []
+ignore = [
+    # chrono is unmaintained (informational notice, no known vulnerability, no patched version).
+    # Pulled directly by mcp-airbnb as well as transitively by rmcp and schemars; review before 2027-02-28.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (informational, no flaw); also pulled by rmcp and schemars ; revue avant 2027-02-28" },
+]
 
 [licenses]
 allow = [
