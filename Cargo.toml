@@ -34,7 +34,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 # Pure-Rust YAML 1.2 (forbid(unsafe_code)); replaces the unsound, archived
 # serde_yml/libyml (RUSTSEC-2025-0068/0067). Production only deserializes.
-serde-saphyr = { version = "2.1.1", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
 schemars = "1.2.3"
 
 # Error handling
@@ -61,7 +61,7 @@ percent-encoding = "2.3.2"
 [dev-dependencies]
 rmcp = { version = "3.9.0", features = ["server", "client", "macros", "transport-io", "schemars"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "test-util"] }
-serde-saphyr = { version = "2.1.1", default-features = false, features = ["deserialize", "serialize"] }
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize", "serialize"] }
 wiremock = "0.6.5"
 tempfile = "3.27.0"
 insta = { version = "1.49.0", features = ["json"] }
