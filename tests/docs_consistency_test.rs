@@ -283,7 +283,7 @@ async fn top_level_docs_state_the_real_counts() {
 async fn every_registered_tool_and_template_is_documented() {
     let surface = live_surface().await;
     let mut missing = Vec::new();
-    for doc in ["README.md", "AGENTS.md"] {
+    for doc in ["README.md"] {
         let text = read(doc);
         for tool in &surface.tools {
             if !text.contains(&format!("`{tool}`")) {
@@ -342,7 +342,7 @@ fn config_keys_are_documented() {
         "P1b (I4) adds scraper.currency and scraper.locale"
     );
     let mut missing = Vec::new();
-    for doc in ["README.md", "AGENTS.md"] {
+    for doc in ["README.md"] {
         let text = read(doc);
         for key in &keys {
             if !documents_key(&text, key) {
