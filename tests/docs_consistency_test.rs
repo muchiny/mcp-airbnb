@@ -12,7 +12,7 @@ use mcp_airbnb::application::build_client;
 use mcp_airbnb::config::types::Config;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-const TOP_LEVEL_DOCS: [&str; 3] = ["README.md", "CLAUDE.md", "tests/README.md"];
+const TOP_LEVEL_DOCS: [&str; 3] = ["README.md", "AGENTS.md", "tests/README.md"];
 
 /// Claims that were false when the 2026-09 audit ran, or that earlier phases
 /// made false (P3 moved the limiter and removed `find_config_path`, P4
@@ -262,7 +262,7 @@ async fn top_level_docs_state_the_real_counts() {
                 .map(|problem| format!("{doc}: {problem}")),
         );
     }
-    for doc in ["README.md", "CLAUDE.md"] {
+    for doc in ["README.md", "AGENTS.md"] {
         let text = read(doc).replace("resource templates", "resource-templates");
         let tools = format!("{} tools", surface.tools.len());
         let templates = format!("{} resource-templates", surface.templates.len());
@@ -283,7 +283,7 @@ async fn top_level_docs_state_the_real_counts() {
 async fn every_registered_tool_and_template_is_documented() {
     let surface = live_surface().await;
     let mut missing = Vec::new();
-    for doc in ["README.md", "CLAUDE.md"] {
+    for doc in ["README.md", "AGENTS.md"] {
         let text = read(doc);
         for tool in &surface.tools {
             if !text.contains(&format!("`{tool}`")) {
@@ -342,7 +342,7 @@ fn config_keys_are_documented() {
         "P1b (I4) adds scraper.currency and scraper.locale"
     );
     let mut missing = Vec::new();
-    for doc in ["README.md", "CLAUDE.md"] {
+    for doc in ["README.md", "AGENTS.md"] {
         let text = read(doc);
         for key in &keys {
             if !documents_key(&text, key) {
@@ -439,7 +439,7 @@ fn rust_files_under(rel_dir: &str) -> Vec<PathBuf> {
 
 fn component_docs() -> Vec<PathBuf> {
     let mut docs = markdown_under("src");
-    docs.extend(markdown_under("claude-resources"));
+    docs.extend(markdown_under(".agents"));
     docs
 }
 
@@ -565,7 +565,7 @@ fn adapters_readme_lists_every_adapter_file() {
 
 #[test]
 fn scraping_conventions_point_at_the_anonymized_fixture_layout() {
-    let text = read("claude-resources/rules/scraping-conventions.md");
+    let text = read(".agents/rules/scraping-conventions.md");
     assert!(text.contains("tests/fixtures/airbnb/"), "fixture path (I6)");
     assert!(
         text.to_lowercase().contains("anonymiz"),
@@ -583,14 +583,14 @@ fn scraping_conventions_point_at_the_anonymized_fixture_layout() {
 #[test]
 fn fixtures_skill_keeps_raw_captures_out_of_git() {
     const RULE: &str = "Raw captures (real names, reviews) never enter git";
-    let skill = read("claude-resources/skills/fixtures/SKILL.md");
+    let skill = read(".agents/skills/fixtures/SKILL.md");
     assert!(
-        read("CLAUDE.md").contains(RULE),
-        "CLAUDE.md no longer states the rule"
+        read("AGENTS.md").contains(RULE),
+        "AGENTS.md no longer states the rule"
     );
     assert!(
         skill.contains(RULE),
-        "the skill must quote CLAUDE.md's rule"
+        "the skill must quote AGENTS.md's rule"
     );
     let description = skill
         .lines()

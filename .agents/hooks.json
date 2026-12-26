@@ -1,0 +1,11 @@
+{
+  "rust-on-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/on-stop-agy.sh",
+        "timeout": 540
+      }
+    ]
+  }
+}

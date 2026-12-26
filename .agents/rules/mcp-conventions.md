@@ -1,10 +1,6 @@
 ---
-paths:
-  - "src/mcp/**/*.rs"
-  - "src/application/analytical_handlers.rs"
-  - "tests/mcp_server_test.rs"
-  - "tests/mcp_resources_test.rs"
-  - "tests/functional_verification_test.rs"
+trigger: glob
+globs: "src/mcp/**/*.rs, src/application/analytical_handlers.rs, tests/mcp_server_test.rs, tests/mcp_resources_test.rs, tests/functional_verification_test.rs"
 ---
 
 # MCP Server Conventions (`mcp-airbnb`)
@@ -88,7 +84,7 @@ configured in `main.rs` to write to `std::io::stderr()`.
 ## Adding a tool also touches
 
 `resource_uri::TEMPLATES` (and its length), the tool tables and counts in
-`README.md`, `CLAUDE.md` and `src/mcp/README.md`, and the hard-coded counts and
+`README.md`, `AGENTS.md` and `src/mcp/README.md`, and the hard-coded counts and
 tool list in `tests/mcp_server_test.rs` (`EXPECTED_TOOLS`) and
 `tests/mcp_resources_test.rs`. `tests/docs_consistency_test.rs` fails when a
 count or a tool/template name in the docs drifts from the live server.

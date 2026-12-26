@@ -1,10 +1,6 @@
 ---
-paths:
-  - "src/adapters/**/*.rs"
-  - "src/application/mod.rs"
-  - "tests/scraper_test.rs"
-  - "tests/graphql_test.rs"
-  - "tests/fixtures/**"
+trigger: glob
+globs: "src/adapters/**/*.rs, src/application/mod.rs, tests/scraper_test.rs, tests/graphql_test.rs, tests/fixtures/**"
 ---
 
 # Scraping Conventions (`mcp-airbnb`)

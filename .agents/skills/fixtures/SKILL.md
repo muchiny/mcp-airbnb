@@ -9,7 +9,7 @@ Use this skill to understand the fixture layout in `tests/fixtures/airbnb/`
 and to capture a new fixture when a parser breaks on a real response shape
 that isn't covered by the existing snapshots.
 
-**Privacy rule (from `CLAUDE.md`): Raw captures (real names, reviews) never enter git.**
+**Privacy rule (from `AGENTS.md`): Raw captures (real names, reviews) never enter git.**
 Every committed fixture is an anonymized JSON file; raw pages and responses
 stay under `/var/tmp/`, outside the repo.
 

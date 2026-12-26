@@ -45,7 +45,7 @@ commands. It covers:
    listing at least one property. If it fails, or ends with a
    `PARTIAL DATA WARNING`, run `./target/debug/airbnb status`: it checks
    every Airbnb source and names the failing operation and the config key
-   to update (see `claude-resources/rules/scraping-conventions.md`).
+   to update (see `.agents/rules/scraping-conventions.md`).
 
 4. **JSON mode on a listing detail**:
 

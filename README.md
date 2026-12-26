@@ -500,11 +500,12 @@ mcp-airbnb/
 ├── tests/                   # 🧪 Integration tests + fixtures/airbnb/2026-09/ and 2026-11/ (anonymized)
 ├── fuzz/                    # 🎲 cargo-fuzz crate: 13 fuzz targets, seeds/, airbnb.dict, make_seeds.py
 ├── scripts/                 # 🔎 live_smoke.py (opt-in, never in CI), discover_query_ids.py, check_workflows.py, anonymize_fixtures.py, trim_pdp_entity.py
-├── claude-resources/        # 📚 Shareable Claude Code rules/skills/agents (committed,
-│   │                        #     link each sub-folder into .claude/, see its README)
+├── .agents/                 # 📚 Antigravity rules, skills, agents, and hooks
 │   ├── rules/               #    mcp-conventions, scraping-conventions, cli-conventions
 │   ├── skills/              #    /mcp-smoke, /cli-demo, /fixtures
-│   └── agents/              #    mcp-tool-builder, scraper-debugger
+│   ├── agents/              #    mcp-tool-builder, scraper-debugger
+│   ├── hooks/               #    on-stop-agy.sh (wired via .agents/hooks.json)
+│   └── hooks.json           #    Stop hook configuration
 ├── .github/workflows/       # 🔄 CI (check, fmt, clippy, clippy-latest, doc, test, coverage, SonarCloud, security, hardening, workflow hygiene, nightly fuzz) + release
 ├── .github/dependabot.yml   # 🔄 Weekly Cargo + GitHub Actions update PRs
 ├── config.yaml              # Example configuration (pass it with AIRBNB_CONFIG or airbnb --config)
@@ -514,7 +515,7 @@ mcp-airbnb/
 ├── rust-toolchain.toml      # Pinned toolchain (1.99)
 ├── Cargo.toml               # 2 binaries: mcp-airbnb (default-run) + airbnb
 ├── LICENSE                  # MIT
-└── CLAUDE.md                # Development guide
+└── AGENTS.md                # Development guide
 ```
 
 > See [src/README.md](src/README.md) for the detailed architecture breakdown.

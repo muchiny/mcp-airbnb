@@ -1,6 +1,6 @@
 # Review guidelines
 
-What matters to the reviewer (Claude Code Review or `/code-review`) in this repo.
+What matters to the reviewer (Antigravity review / `code-reviewer`) in this repo.
 
 ## Always Important
 - Real personal data (names, reviews, host details) in git: fixtures must be

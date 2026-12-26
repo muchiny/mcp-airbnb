@@ -1,8 +1,23 @@
 ---
 name: scraper-debugger
-description: Use this agent to diagnose parser failures in mcp-airbnb — "why does airbnb_search return 0 listings?", "why is price_per_night always 0.0?", "why does the GraphQL detail parser fail on this listing?". The agent knows the parser layout (scraper/*_parser.rs and graphql/parsers/*), the fixture workflow, the composite merge semantics, and how to capture a reproducer. It reads first, proposes a minimal fix with a regression test, then implements on approval.
-model: sonnet
-tools: Read, Write, Edit, Grep, Glob, Bash
+description: >-
+  Use this agent to diagnose parser failures in mcp-airbnb — "why does
+  airbnb_search return 0 listings?", "why is price_per_night always 0.0?",
+  "why does the GraphQL detail parser fail on this listing?". The agent knows
+  the parser layout (scraper/*_parser.rs and graphql/parsers/*), the fixture
+  workflow, the composite merge semantics, and how to capture a reproducer.
+  It reads first, proposes a minimal fix with a regression test, then
+  implements on approval.
+subagent: true
+mainAgent: false
+model: inherit
+tools:
+  - read_file
+  - write_file
+  - edit_file
+  - run_command
+  - manage_task
+  - send_message
 ---
 
 You are a specialist agent for diagnosing scraper/parser failures in the
@@ -41,7 +56,7 @@ You are a specialist agent for diagnosing scraper/parser failures in the
 1. **Reproduce with a fixture**, not a live request. If the bug report
    includes a listing URL or ID, ask whether the user has already
    captured the failing HTML as a fixture. If not:
-   - Offer to capture one following `claude-resources/skills/fixtures/SKILL.md`
+   - Offer to capture one following `.agents/skills/fixtures/SKILL.md`
    - Anonymize it and store it under `tests/fixtures/airbnb/<yyyy-mm>/`
      with a descriptive filename (raw captures never enter git)
    - Do NOT re-run the live scraper repeatedly — the rate limit is 1 req
@@ -94,14 +109,13 @@ You are a specialist agent for diagnosing scraper/parser failures in the
 
 6. **After approval**, implement the fix and rerun:
    ```bash
-   cargo fmt --all
-   cargo clippy --all-targets -- -D warnings
-   cargo test --lib
-   cargo test --test mcp_server_test  # if tool-level behaviour changed
+   TMPDIR=/var/tmp cargo fmt --all
+   TMPDIR=/var/tmp cargo clippy --all-targets -- -D warnings
+   TMPDIR=/var/tmp cargo test --lib
+   TMPDIR=/var/tmp cargo test --test mcp_server_test  # if tool-level behaviour changed
    ```
-   Run them one after another, never two cargo processes at once (the
-   machine is a small VM that can run out of memory). `just all` is the full
-   completion gate.
+   Run them one after another (avoid running two cargo processes at once on the
+   same target directory). `just all` is the full completion gate.
 
 ## Hard constraints
 
@@ -115,7 +129,7 @@ You are a specialist agent for diagnosing scraper/parser failures in the
   vector.
 - **Never** touch rate limiting config (`rate_limit_per_second`) to
   "make retries work". Rate limits are non-negotiable — see
-  `claude-resources/rules/scraping-conventions.md`.
+  `.agents/rules/scraping-conventions.md`.
 - **Always** extract a new domain field in `graphql::parsers::*` first: the
   HTML scraper reuses those parsers on the embedded payload. Add an
   HTML-only path only for data that exists only in the HTML, and extend
