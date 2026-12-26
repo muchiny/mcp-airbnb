@@ -1,5 +1,6 @@
 ---
 trigger: always_on
+description: "Project workflow conventions: full PR check-runs (including SonarCloud), script security hygiene, advisory clippy, and merge routines."
 ---
 
 # Workflow Memory (`mcp-airbnb`)

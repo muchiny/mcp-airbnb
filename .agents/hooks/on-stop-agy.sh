@@ -72,7 +72,7 @@ else
 fi
 
 # Nothing to verify if no Rust source or Cargo manifest/lock changed.
-if [ -z "$(git status --porcelain -- '*.rs' '*Cargo.toml' 'Cargo.lock' 2>/dev/null)" ]; then
+if [ -z "$(git -C "$repo_root" status --porcelain -- '*.rs' '*Cargo.toml' 'Cargo.lock' 2>/dev/null)" ]; then
   rm -f "$counter"
   allow_stop
 fi

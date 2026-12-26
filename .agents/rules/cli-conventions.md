@@ -1,6 +1,7 @@
 ---
 trigger: glob
 globs: "src/cli/**/*.rs, src/bin/cli.rs, tests/cli_test.rs, tests/parity_test.rs"
+description: "Conventions for the airbnb CLI binary, clap subcommands, text/JSON output, and MCP/CLI parity."
 ---
 
 # CLI Conventions (`airbnb` binary)

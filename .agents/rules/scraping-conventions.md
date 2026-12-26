@@ -1,6 +1,7 @@
 ---
 trigger: glob
 globs: "src/adapters/**/*.rs, src/application/mod.rs, tests/scraper_test.rs, tests/graphql_test.rs, tests/fixtures/**"
+description: "Airbnb scraper and GraphQL adapter rules: rate limiting, UpstreamSchema drift errors, composite merge, and anonymized fixtures."
 ---
 
 # Scraping Conventions (`mcp-airbnb`)

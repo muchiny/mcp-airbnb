@@ -11,6 +11,7 @@ description: >-
 subagent: true
 mainAgent: false
 model: inherit
+inheritMcp: true
 tools:
   - read_file
   - write_file

@@ -1,6 +1,7 @@
 ---
 trigger: glob
 globs: "src/mcp/**/*.rs, src/application/analytical_handlers.rs, tests/mcp_server_test.rs, tests/mcp_resources_test.rs, tests/functional_verification_test.rs"
+description: "MCP server conventions: rmcp 3.x macros, input validation, ResourceStore URIs, and thin handlers."
 ---
 
 # MCP Server Conventions (`mcp-airbnb`)

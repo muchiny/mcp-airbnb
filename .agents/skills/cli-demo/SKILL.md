@@ -1,7 +1,7 @@
 ---
 name: cli-demo
 disable-model-invocation: true
-description: Run the `airbnb` CLI binary through a short demonstration sequence — help, search, listing details in JSON, and a multi-fetch analytical command — to verify that the CLI wires through to the shared AirbnbClient and renders output correctly. Use after changing anything under src/cli/, src/application/, or the Display impls on domain types.
+description: "Invoke ONLY when the user explicitly runs /cli-demo; do NOT auto-trigger. Run the `airbnb` CLI binary through a short demonstration sequence — help, search, listing details in JSON, and a multi-fetch analytical command — to verify that the CLI wires through to the shared AirbnbClient and renders output correctly. Use after changing anything under src/cli/, src/application/, or the Display impls on domain types."
 ---
 
 # /cli-demo — Airbnb CLI demonstration
